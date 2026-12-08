@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
 # Builds ram1mb.so and the Linux package: dist/ram1mb-rvm-linux-<version>.tar.gz
+# (on or for a Raspberry Pi: ram1mb-rvm-linux-arm64-<version>.tar.gz)
 #   linux/build-linux.sh
 # Needs gcc. The package holds install.sh, the README and the lua/ tree with the library.
+#   CC="zig cc -target aarch64-linux-gnu.2.28 -s" linux/build-linux.sh   on a PC, for the Pi
+# The CPU is whatever $CC (default: gcc) builds for: x86-64, or arm64 for the Raspberry Pi.
 set -euo pipefail
+CC=${CC:-gcc}
 top=$(cd "$(dirname "$0")/.." && pwd)
 ver=$(sed -n 's/^VERSION=//p' "$top/linux/install.sh")
-name=ram1mb-rvm-linux-$ver
+# plain char is unsigned on ARM; make it the same everywhere
+case $(echo __aarch64__ | $CC -E -P -x c -) in
+  1) name=ram1mb-rvm-linux-arm64-$ver ;;
+  *) name=ram1mb-rvm-linux-$ver ;;
+esac
 build=$top/build/linux
 stage=$build/$name
 mem=lua/rvm/machine/amstradcpc/devices/mem
 
 rm -rf "$stage"
 mkdir -p "$stage/$mem/ram1mb" "$top/dist"
-gcc -O2 -Wall -Wextra -shared -fPIC -fvisibility=hidden -o "$build/ram1mb.so" "$top/src/ram1mb.c"
+$CC -O2 -fsigned-char -Wall -Wextra -shared -fPIC -fvisibility=hidden -o "$build/ram1mb.so" "$top/src/ram1mb.c"
 cp -r "$top/lua/rvm" "$stage/lua/"
 cp "$build/ram1mb.so" "$stage/$mem/ram1mb/ram1mb.so"
 cp "$top/linux/install.sh" "$stage/install.sh"

@@ -1,6 +1,6 @@
 # 1MB RAM expansion addon for Retro Virtual Machine 2.x
 
-This addon adds a 1MB RAM expansion to the Amstrad CPC in Retro Virtual Machine (RVM) 2.x. It works on the **CPC 464, 664 and 6128**, on **Windows and Linux**. Plus models and the GX4000 are not supported.
+This addon adds a 1MB RAM expansion to the Amstrad CPC in Retro Virtual Machine (RVM) 2.x. It works on the **CPC 464, 664 and 6128**, on **Windows, Linux and the Raspberry Pi** (64-bit). Plus models and the GX4000 are not supported.
 
 It works together with the [M4 Board addon](https://github.com/vaspervnp/RVM_M4_ADDON) and the [SYMBiFACE II addon](https://github.com/vaspervnp/RVM_SYMBiFACEII_ADDON) on the same machine.
 
@@ -77,7 +77,7 @@ The task "Add an Amstrad CPC 6128 with the 1MB RAM expansion" is checked by defa
 
 **Without the setup.** `build.ps1` builds the DLL with MSVC and copies the addon into `G:\Amstrad\lua\...`. `-RvmDir` picks another RVM folder, and `-NoInstall` only builds.
 
-## Install on Linux
+## Install on Linux and Raspberry Pi
 
 Close RVM, unpack `ram1mb-rvm-linux-1.0.0.tar.gz`, and run the installer from its folder:
 
@@ -86,6 +86,8 @@ tar xzf ram1mb-rvm-linux-1.0.0.tar.gz
 cd ram1mb-rvm-linux-1.0.0
 ./install.sh
 ```
+
+**Raspberry Pi:** use `ram1mb-rvm-linux-arm64-1.0.0.tar.gz` instead, with the Linux arm64 version of RVM and a 64-bit Raspberry Pi OS. RVM for the Pi comes as a zip: unpack it in your home folder and make it executable (`chmod +x RetroVirtualMachine`) so that the installer finds it. The Pi package was tested with RVM 2.1.20 arm64 in an ARM emulator (QEMU), not yet on a real Pi.
 
 The installer:
 - **Finds RVM** the same way the M4 installer does.
@@ -100,7 +102,7 @@ Options: `--machine-dir <folder>` and `--lua-dir <folder>`, as for the M4 instal
 /usr/local/share/lua/5.1/rvm/machine/amstradcpc/devices/mem/ram1mb/install.sh --uninstall
 ```
 
-**Building it:** `linux/build-linux.sh` (needs gcc). It writes `dist/ram1mb-rvm-linux-<version>.tar.gz`.
+**Building it:** `linux/build-linux.sh` (needs gcc). It writes `dist/ram1mb-rvm-linux-<version>.tar.gz`. On a Raspberry Pi the same command builds the arm64 package. To build that one on a PC, use [Zig](https://ziglang.org) as a cross-compiler: `CC="zig cc -target aarch64-linux-gnu.2.28 -s" linux/build-linux.sh`.
 
 ## Add it to a machine
 
