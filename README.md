@@ -2,7 +2,7 @@
 
 This addon adds a 1MB RAM expansion to the Amstrad CPC in Retro Virtual Machine (RVM) 2.x. It works on the **CPC 464, 664 and 6128**, on **Windows and Linux**. Plus models and the GX4000 are not supported.
 
-It works together with the [M4 Board addon](https://github.com/vaspervnp/RVM_M4_ADDON) on the same machine.
+It works together with the [M4 Board addon](https://github.com/vaspervnp/RVM_M4_ADDON) and the [SYMBiFACE II addon](https://github.com/vaspervnp/RVM_SYMBiFACEII_ADDON) on the same machine.
 
 ## How the expansion works
 
