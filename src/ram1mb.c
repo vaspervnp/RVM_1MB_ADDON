@@ -1,5 +1,5 @@
 /*
- * ram1mb.c - 1MB RAM expansion for Retro Virtual Machine 2.x (Amstrad CPC 464/664/6128)
+ * ram1mb.c - 1MB (up to 4MB) RAM expansion for Retro Virtual Machine 2.x (Amstrad CPC 464/664/6128)
  * Builds as ram1mb.dll on Windows (MSVC) and as ram1mb.so on Linux (gcc).
  *
  * The expansion works like the dk'tronics 256K/512K expansions, extended to 1MB the way the
@@ -7,10 +7,11 @@
  *
  *   OUT &7Fxx,&C0+8*b+c    64K bank b (0..7) of the first 512K, RAM configuration c (0..7)
  *   OUT &7Exx,&C0+8*b+c    the same for the second 512K (banks 8..15)
+ *   OUT &7Dxx .. &78xx     the third to eighth 512K, at 4MB (banks 16..63)
  *
  * Any port with A15 = 0 and data bits 7-6 = 11 is a RAM configuration write; the 512K segment
- * is the inverted A8-A10 (&7F = 0, &7E = 1, ... as on the 4MB expansions). Smaller sizes
- * (128K/256K/512K) mirror, as the real boards that ignore the upper bits do.
+ * is the inverted A8-A10 (&7F = 0, &7E = 1, ... &78 = 7, as on the 4MB expansions). Smaller
+ * sizes mirror, as the real boards that ignore the upper bits do.
  *
  * RAM configuration c, with b0..b3 the CPC's own 64K and e0..e3 the selected expansion bank:
  *   0: b0 b1 b2 b3   1: b0 b1 b2 e3   2: e0 e1 e2 e3   3: b0 b3 b2 e3
@@ -49,7 +50,7 @@ typedef void (*mAction)(void *m);
 typedef void (*mReset)(void *m, u32 hard);
 
 #define PAGE 0x4000
-#define MAX_K 1024 /* largest expansion: 16 banks of 64K */
+#define MAX_K 4096 /* largest expansion: 64 banks of 64K, 8 segments of 512K */
 
 /* Struct offsets, passed in from Lua (ffi.offsetof on RVM's own struct definitions) */
 typedef struct {
@@ -237,7 +238,7 @@ EXPORT int r1Attach(void *ctx, void *machine, const r1Offsets *o) {
   return 1;
 }
 
-/* Size in K after rounding (64 .. 1024, a power of two times 64K) */
+/* Size in K after rounding (64 .. 4096, a power of two times 64K) */
 EXPORT int r1Size(void *ctx) { return ctx ? (int)((r1 *)ctx)->sizeK : 0; }
 
 EXPORT int r1SetSize(void *ctx, int sizeK) { return ctx ? alloc_mem((r1 *)ctx, (u32)sizeK) : 0; }

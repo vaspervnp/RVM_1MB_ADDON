@@ -5,7 +5,7 @@
 ; a running RVM, shortcuts, the folders in RVM's own settings, common folders, then local drives.
 
 #define AppName "1MB RAM Expansion for Retro Virtual Machine"
-#define AppVer "1.0.0"
+#define AppVer "1.1.0"
 #define Mem "lua\rvm\machine\amstradcpc\devices\mem"
 
 [Setup]

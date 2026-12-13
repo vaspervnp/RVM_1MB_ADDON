@@ -3,11 +3,12 @@
 -- RVM loads this file because a machine (.rvm) lists it as a device:
 --   devices : {
 --     { class : 'rvm.machine.amstradcpc.devices.mem.ram1mb',
---       size : 1024,          -- optional: 128, 256, 512 or 1024 (K), default 1024
+--       size : 1024,          -- optional: 128, 256, 512, 1024, 2048 or 4096 (K), default 1024
 --       internal : false }    -- optional, CPC 6128: bank 0 is the 6128's own second 64K
 --   }
 -- Banks are selected the dk'tronics way (OUT &7Fxx,&C0..&FF), and the second 512K through
--- &7Exx, as on the Yarek/RAM7 expansions. It works next to the M4 Board. It takes the same
+-- &7Exx, as on the Yarek/RAM7 expansions; at 2MB and 4MB the rest through &7Dxx..&78xx, as on
+-- the 4MB expansions. It works next to the M4 Board. It takes the same
 -- slot as RVM's X-Mem, which has its own RAM, so a machine has one or the other.
 -- The emulation is native: ram1mb/ram1mb.dll (Windows) or ram1mb/ram1mb.so (Linux).
 
@@ -61,7 +62,8 @@ local function offsets(is6128)
   })
 end
 
-local SIZES = { 128, 256, 512, 1024 }
+local SIZES = { 128, 256, 512, 1024, 2048, 4096 }
+local function sizeText(s) return s >= 1024 and (math.floor(s / 1024) .. 'MB') or (s .. 'K') end
 local function validSize(s)
   s = tonumber(s)
   for _, v in ipairs(SIZES) do if v == s then return s end end
@@ -107,8 +109,8 @@ do
       self.sizeNow = text('', 10, 90, 18, '#fb0')
       self.sizeButtons = {}
       for i, s in ipairs(SIZES) do
-        local b = theme:button('normal', { left = 10 + (i - 1) * 105, top = 120, w = 95, h = 30,
-          title = s == 1024 and '1MB' or (s .. 'K') })
+        local b = theme:button('normal', { left = 10 + (i - 1) * 92, top = 120, w = 85, h = 30,
+          title = sizeText(s) })
         b.click = function()
           dev.size = s
           if dev.ctx then lib.r1SetSize(dev.ctx, s) end
@@ -124,7 +126,7 @@ do
         dev.internal = not dev.internal
         if dev.ctx then lib.r1SetInternal(dev.ctx, dev.internal and 1 or 0) end
       end
-      self.note = text('Banks: OUT &7Fxx,&C0..&FF (first 512K), OUT &7Exx (second 512K).', 10, 260, 16, '#888')
+      self.note = text('Banks: OUT &7Fxx,&C0..&FF (first 512K), &7Exx (second), ... &78xx (eighth).', 10, 260, 16, '#888')
       self.note2 = text('A size change keeps what fits; a power-on clears the expansion.', 10, 282, 16, '#888')
 
       self:add(self.placeHolder, self.sizeTitle, self.sizeNow, self.intTitle, self.intSwitch, self.note, self.note2)
@@ -135,7 +137,7 @@ do
     function Panel.instances:updateData()
       local dev = self.device
       local s = dev.ctx and lib.r1Size(dev.ctx) or validSize(dev.size)
-      self.sizeNow:setText((s == 1024 and '1MB' or (s .. 'K')) .. ' (' .. math.floor(s / 64) .. ' banks of 64K)')
+      self.sizeNow:setText(sizeText(s) .. ' (' .. math.floor(s / 64) .. ' banks of 64K)')
       self.intSwitch:setState(dev.internal and true or false)
     end
   end)

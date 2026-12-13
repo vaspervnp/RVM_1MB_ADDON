@@ -152,7 +152,7 @@ static void out(machine *M, u16 port, u8 v) { F(z80out, M->z, O_OUTF)(M->z, port
 static u8 rd(machine *M, u16 a) { return M->bank[a >> 14][a & 0x3FFF]; }
 static void wr(machine *M, u16 a, u8 v) { M->bankW[a >> 14][a & 0x3FFF] = v; }
 
-/* select 64K bank n (0..15) in configuration c */
+/* select 64K bank n (0..63) in configuration c */
 static void sel(machine *M, int n, int c) { out(M, (u16)((0x7F - (n >> 3)) << 8), (u8)(0xC0 | (n & 7) << 3 | c)); }
 
 /* ------------------------------------------------------------------ tests */
@@ -164,34 +164,34 @@ static void test_banks(int sizeK) {
   CHECK(r1Attach(c, M->m, &o) == 1, "attach");
   CHECK(r1Size(c) == sizeK, "size %d != %d", r1Size(c), sizeK);
   int banks = sizeK / 64;
-  /* write a marker into every page of every 16 banks through configuration 2 (all four slots) */
-  for (int n = 0; n < 16; n++) {
+  /* write a marker (bank, page) into every page of all 64 bank numbers through configuration 2 */
+  for (int n = 0; n < 64; n++) {
     sel(M, n, 2);
-    for (int s = 0; s < 4; s++) { wr(M, (u16)(s * 0x4000 + 0x100), (u8)(n * 4 + s)); wr(M, (u16)(s * 0x4000 + 0x101), 0x5A); }
+    for (int s = 0; s < 4; s++) { wr(M, (u16)(s * 0x4000 + 0x100), (u8)n); wr(M, (u16)(s * 0x4000 + 0x101), (u8)s); }
   }
-  /* with mirroring, bank n holds the marker of the last bank that maps onto it */
-  for (int n = 0; n < 16; n++) {
-    int last = (n % banks) + banks * ((16 - 1 - (n % banks)) / banks);
+  /* with mirroring, bank n holds the marker of the last bank number that maps onto it */
+  for (int n = 0; n < 64; n++) {
+    int last = (n % banks) + banks * ((64 - 1 - (n % banks)) / banks);
     sel(M, n, 2);
     CHECK(r1Bank(c) == (u32)(n % banks), "%dK bank %d selects %u", sizeK, n, r1Bank(c));
     for (int s = 0; s < 4; s++)
-      CHECK(rd(M, (u16)(s * 0x4000 + 0x100)) == (u8)(last * 4 + s), "%dK bank %d slot %d: %02X, want %02X", sizeK, n, s,
-            rd(M, (u16)(s * 0x4000 + 0x100)), (u8)(last * 4 + s));
+      CHECK(rd(M, (u16)(s * 0x4000 + 0x100)) == (u8)last && rd(M, (u16)(s * 0x4000 + 0x101)) == (u8)s,
+            "%dK bank %d slot %d: %02X, want %02X", sizeK, n, s, rd(M, (u16)(s * 0x4000 + 0x100)), (u8)last);
   }
   /* the CPC's own 64K was not touched */
   sel(M, 0, 0);
   for (int s = 0; s < 4; s++) CHECK(rd(M, (u16)(s * 0x4000 + 0x100)) == 0xB0 + s, "base page %d changed", s);
   /* configurations 4..7: one expansion page at &4000; 1 and 3 */
-  int n = 5 % banks;
+  int n = 5 % banks, last5 = n + banks * ((63 - n) / banks);
   for (int cf = 4; cf < 8; cf++) {
     sel(M, 5, cf);
-    CHECK(rd(M, 0x4100) == (u8)(((5 % banks) + banks * ((15 - n) / banks)) * 4 + (cf - 4)), "config %d at &4000", cf);
+    CHECK(rd(M, 0x4100) == (u8)last5 && rd(M, 0x4101) == cf - 4, "config %d at &4000", cf);
     CHECK(rd(M, 0x0100) == 0xB0 && rd(M, 0x8100) == 0xB2 && rd(M, 0xC100) == 0xB3, "config %d others", cf);
   }
   sel(M, 5, 1);
-  CHECK(rd(M, 0x4100) == 0xB1 && (rd(M, 0xC100) & 3) == 3, "config 1");
+  CHECK(rd(M, 0x4100) == 0xB1 && rd(M, 0xC101) == 3, "config 1");
   sel(M, 5, 3);
-  CHECK(rd(M, 0x4100) == 0xB3 && (rd(M, 0xC100) & 3) == 3 && rd(M, 0x8100) == 0xB2, "config 3");
+  CHECK(rd(M, 0x4100) == 0xB3 && rd(M, 0xC101) == 3 && rd(M, 0x8100) == 0xB2, "config 3");
   /* the 6128's own extra 64K is never used with internal off */
   for (int i = 4; i < 8; i++) CHECK(M->ram[i][0x100] == 0xB0 + i, "6128 extra page %d written", i);
   printf("  %dK: banks, mirrors and configurations 0-7 ok\n", sizeK);
@@ -337,6 +337,8 @@ int main(int argc, char **argv) {
   r1Writes = (fU32)LIBSYM(lib, "r1Writes");
   if (!r1Create || !r1Attach || !r1Mem || !r1Writes) { printf("missing exports\n"); return 2; }
   printf("ram1mb tests\n");
+  test_banks(4096);
+  test_banks(2048);
   test_banks(1024);
   test_banks(512);
   test_banks(256);
